@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hamara Baat ❤️</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(to right, #ff9a9e, #fad0c4);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    #chat-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 15px;
+    }
+    .msg {
+      background: #fff;
+      margin: 8px 0;
+      padding: 10px;
+      border-radius: 8px;
+      max-width: 70%;
+    }
+    .me { background: #d1ffd1; margin-left: auto; }
+    #input-area {
+      display: flex;
+      padding: 10px;
+      background: #fff;
+    }
+    #message {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      margin-left: 8px;
+      padding: 10px 15px;
+      border: none;
+      border-radius: 6px;
+      background: #ff4b2b;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #ff416c;
+    }
+  </style>
+</head>
+<body>
+  <h2 style="text-align:center;color:white;padding:10px;">💬 Hamara Baat ❤️</h2>
+  <div id="chat-box"></div>
+
+  <div id="input-area">
+    <input type="text" id="message" placeholder="Type a message... 😊" />
+    <button onclick="sendMessage()">Send</button>
+    <input type="file" id="fileInput" hidden />
+    <button onclick="document.getElementById('fileInput').click()">📷</button>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    // Import Firebase
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, push, onChildAdded } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getStorage, ref as sRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+    // Your Firebase config
+    const firebaseConfig = {
+      apiKey: "AIzaSyDAT44RNNeUfQ_DdECExxF4LckmeYZD0zs",
+      authDomain: "hamara-baat.firebaseapp.com",
+      projectId: "hamara-baat",
+      storageBucket: "hamara-baat.firebasestorage.app",
+      messagingSenderId: "615738265355",
+      appId: "1:615738265355:web:a2004a0cf26991d9e3dc0e",
+      measurementId: "G-RZHBYNFVJW"
+    };
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+    const storage = getStorage(app);
+
+    const chatBox = document.getElementById("chat-box");
+    const messageInput = document.getElementById("message");
+    const fileInput = document.getElementById("fileInput");
+
+    // Send text message
+    window.sendMessage = function() {
+      const msg = messageInput.value.trim();
+      if (msg === "") return;
+      push(ref(db, "messages"), {
+        text: msg,
+        sender: "Me",
+        time: Date.now()
+      });
+      messageInput.value = "";
+    };
+
+    // Send image
+    fileInput.addEventListener("change", function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const storageRef = sRef(storage, "images/" + Date.now() + "-" + file.name);
+      uploadBytes(storageRef, file).then(snapshot => {
+        getDownloadURL(snapshot.ref).then(url => {
+          push(ref(db, "messages"), {
+            image: url,
+            sender: "Me",
+            time: Date.now()
+          });
+        });
+      });
+    });
+
+    // Listen for new messages
+    onChildAdded(ref(db, "messages"), (snapshot) => {
+      const data = snapshot.val();
+      let div = document.createElement("div");
+      div.className = "msg";
+      if (data.sender === "Me") div.classList.add("me");
+
+      if (data.text) div.textContent = data.text;
+      if (data.image) {
+        let img = document.createElement("img");
+        img.src = data.image;
+        img.style.maxWidth = "200px";
+        div.appendChild(img);
+      }
+
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    });
+  </script>
+</body>
+</html>
